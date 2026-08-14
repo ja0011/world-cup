@@ -1,0 +1,409 @@
+<title>World Cup 2026 — Knockout Bracket vs. Model Predictions</title>
+<style>
+  :root {
+    --bg: #eef2f0;
+    --surface: #ffffff;
+    --surface-2: #e3e9e6;
+    --ink: #14201c;
+    --ink-dim: #5b6b63;
+    --line: #c7d2cc;
+    --line-strong: #9fb0a8;
+    --accent: #1f6f4a;
+    --gold: #9c7218;
+    --gold-bg: #fbf3e1;
+    --good: #1f6f4a;
+    --bad: #af3b2d;
+    --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --font-body: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1512;
+      --surface: #16211c;
+      --surface-2: #1e2b24;
+      --ink: #eef2ef;
+      --ink-dim: #9fb0a8;
+      --line: #2c3b33;
+      --line-strong: #3d4f45;
+      --accent: #4fbf86;
+      --gold: #e0b559;
+      --gold-bg: #2a2213;
+      --good: #4fbf86;
+      --bad: #e0685a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1512;
+    --surface: #16211c;
+    --surface-2: #1e2b24;
+    --ink: #eef2ef;
+    --ink-dim: #9fb0a8;
+    --line: #2c3b33;
+    --line-strong: #3d4f45;
+    --accent: #4fbf86;
+    --gold: #e0b559;
+    --gold-bg: #2a2213;
+    --good: #4fbf86;
+    --bad: #e0685a;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    padding: 2.25rem 1.5rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.75rem;
+  }
+
+  .header {
+    width: 100%;
+    max-width: 78rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 3vw, 2.35rem);
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  .sub {
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+    max-width: 52rem;
+    line-height: 1.55;
+  }
+
+  .statline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    align-items: baseline;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 0.85rem 0;
+    margin-top: 0.35rem;
+  }
+  .stat { display: flex; flex-direction: column; gap: 0.15rem; }
+  .stat .n {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.35rem;
+    font-weight: 600;
+  }
+  .stat .l {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .legend {
+    margin-left: auto;
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+  }
+  .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.4rem; vertical-align: middle; }
+  .dot.good { background: var(--good); }
+  .dot.bad { background: var(--bad); }
+
+  .bracket-scroll {
+    width: 100%;
+    max-width: 78rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+  }
+  .bracket-wrap { position: relative; min-width: 1180px; }
+  svg.connectors { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  .bracket {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2.4rem;
+  }
+  .round {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.9rem;
+    width: 176px;
+    flex-shrink: 0;
+  }
+  .round-final { justify-content: center; gap: 1.1rem; }
+  .round-label {
+    position: absolute;
+    top: -1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .round-head { position: relative; }
+
+  .match {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    font-size: 0.78rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .match .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.32rem 0.55rem;
+    gap: 0.4rem;
+  }
+  .match .row + .row { border-top: 1px solid var(--line); }
+  .match .row.win .name { font-weight: 700; color: var(--ink); }
+  .match .row.lose .name { color: var(--ink-dim); }
+  .match .name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .match .score {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+  .match .row.win .score { font-weight: 700; }
+  .match .row.lose .score { color: var(--ink-dim); }
+  .match .call {
+    position: absolute;
+    top: 0.4rem;
+    right: -1.15rem;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .match .call.good { background: var(--good); }
+  .match .call.bad { background: var(--bad); }
+  .miss-note {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--bad);
+    padding: 0.15rem 0.55rem 0.32rem;
+    border-top: 1px dashed var(--line);
+  }
+
+  .champion {
+    width: 176px;
+    background: var(--gold-bg);
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    padding: 0.9rem 0.8rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .champion .cap {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .champion .laurel { color: var(--gold); font-size: 0.9rem; letter-spacing: 0.3em; }
+  .champion .name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--ink);
+  }
+  .champion .score {
+    font-family: var(--font-mono);
+    color: var(--ink-dim);
+    font-size: 0.75rem;
+  }
+
+  .third-wrap {
+    width: 100%;
+    max-width: 78rem;
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+  }
+  .third-wrap .tw-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .third-wrap .rule { flex: 1; height: 1px; background: var(--line); }
+  .third { width: 220px; }
+
+  footer {
+    width: 100%;
+    max-width: 78rem;
+    font-size: 0.75rem;
+    color: var(--ink-dim);
+    border-top: 1px solid var(--line);
+    padding-top: 0.9rem;
+    line-height: 1.6;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .match, .champion { animation: rise 0.35s ease-out both; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+<div class="header">
+  <div class="eyebrow">Data Engineering Capstone · World Cup 2026</div>
+  <h1>Knockout Bracket: Model vs. Reality</h1>
+  <p class="sub">Every knockout match from the Round of 32 through the Final, as actually played, with the Poisson + Monte Carlo model's pick laid over each result. Team strength was trained only on matches before June 1, 2026.</p>
+  <div class="statline">
+    <div class="stat"><span class="n">23 / 31</span><span class="l">Knockout picks correct</span></div>
+    <div class="stat"><span class="n">74.2%</span><span class="l">Knockout accuracy</span></div>
+    <div class="stat"><span class="n">58.7%</span><span class="l">Full-tournament accuracy (104 matches)</span></div>
+    <div class="legend">
+      <span><span class="dot good"></span>Model called it</span>
+      <span><span class="dot bad"></span>Model missed it</span>
+    </div>
+  </div>
+</div>
+
+<div class="bracket-scroll">
+  <div class="bracket-wrap" id="bracketWrap">
+    <svg class="connectors" id="connectors"></svg>
+    <div class="bracket" id="bracket"></div>
+  </div>
+</div>
+
+<div class="third-wrap">
+  <span class="tw-label">Third-place match</span>
+  <div class="rule"></div>
+</div>
+<div class="bracket-scroll" style="max-width:78rem;">
+  <div id="thirdSlot"></div>
+</div>
+
+<footer id="footerNote"></footer>
+
+<script>
+const DATA = {"r32":[{"match_num":73,"home_code":"RSA","away_code":"CAN","home_name":"South Africa","away_name":"Canada","home_score":0,"away_score":1,"actual_winner":"CAN","predicted_winner":"CAN","correct":true},{"match_num":74,"home_code":"GER","away_code":"PAR","home_name":"Germany","away_name":"Paraguay","home_score":1,"away_score":1,"actual_winner":"PAR","predicted_winner":"GER","correct":false},{"match_num":75,"home_code":"NED","away_code":"MAR","home_name":"Netherlands","away_name":"Morocco","home_score":1,"away_score":1,"actual_winner":"MAR","predicted_winner":"MAR","correct":true},{"match_num":76,"home_code":"BRA","away_code":"JPN","home_name":"Brazil","away_name":"Japan","home_score":2,"away_score":1,"actual_winner":"BRA","predicted_winner":"JPN","correct":false},{"match_num":77,"home_code":"FRA","away_code":"SWE","home_name":"France","away_name":"Sweden","home_score":3,"away_score":0,"actual_winner":"FRA","predicted_winner":"FRA","correct":true},{"match_num":78,"home_code":"CIV","away_code":"NOR","home_name":"Ivory Coast","away_name":"Norway","home_score":1,"away_score":2,"actual_winner":"NOR","predicted_winner":"CIV","correct":false},{"match_num":79,"home_code":"MEX","away_code":"ECU","home_name":"Mexico","away_name":"Ecuador","home_score":2,"away_score":0,"actual_winner":"MEX","predicted_winner":"MEX","correct":true},{"match_num":80,"home_code":"ENG","away_code":"COD","home_name":"England","away_name":"DR Congo","home_score":2,"away_score":1,"actual_winner":"ENG","predicted_winner":"ENG","correct":true},{"match_num":81,"home_code":"USA","away_code":"BIH","home_name":"United States","away_name":"Bosnia and Herzegovina","home_score":2,"away_score":0,"actual_winner":"USA","predicted_winner":"USA","correct":true},{"match_num":82,"home_code":"BEL","away_code":"SEN","home_name":"Belgium","away_name":"Senegal","home_score":3,"away_score":2,"actual_winner":"BEL","predicted_winner":"BEL","correct":true},{"match_num":83,"home_code":"POR","away_code":"CRO","home_name":"Portugal","away_name":"Croatia","home_score":2,"away_score":1,"actual_winner":"POR","predicted_winner":"POR","correct":true},{"match_num":84,"home_code":"ESP","away_code":"AUT","home_name":"Spain","away_name":"Austria","home_score":3,"away_score":0,"actual_winner":"ESP","predicted_winner":"ESP","correct":true},{"match_num":85,"home_code":"SUI","away_code":"ALG","home_name":"Switzerland","away_name":"Algeria","home_score":2,"away_score":0,"actual_winner":"SUI","predicted_winner":"ALG","correct":false},{"match_num":86,"home_code":"ARG","away_code":"CPV","home_name":"Argentina","away_name":"Cape Verde","home_score":3,"away_score":2,"actual_winner":"ARG","predicted_winner":"ARG","correct":true},{"match_num":87,"home_code":"COL","away_code":"GHA","home_name":"Colombia","away_name":"Ghana","home_score":1,"away_score":0,"actual_winner":"COL","predicted_winner":"COL","correct":true},{"match_num":88,"home_code":"AUS","away_code":"EGY","home_name":"Australia","away_name":"Egypt","home_score":1,"away_score":1,"actual_winner":"EGY","predicted_winner":"AUS","correct":false}],"r16":[{"match_num":89,"home_code":"PAR","away_code":"FRA","home_name":"Paraguay","away_name":"France","home_score":0,"away_score":1,"actual_winner":"FRA","predicted_winner":"FRA","correct":true},{"match_num":90,"home_code":"CAN","away_code":"MAR","home_name":"Canada","away_name":"Morocco","home_score":0,"away_score":3,"actual_winner":"MAR","predicted_winner":"MAR","correct":true},{"match_num":91,"home_code":"BRA","away_code":"NOR","home_name":"Brazil","away_name":"Norway","home_score":1,"away_score":2,"actual_winner":"NOR","predicted_winner":"BRA","correct":false},{"match_num":92,"home_code":"MEX","away_code":"ENG","home_name":"Mexico","away_name":"England","home_score":2,"away_score":3,"actual_winner":"ENG","predicted_winner":"ENG","correct":true},{"match_num":93,"home_code":"POR","away_code":"ESP","home_name":"Portugal","away_name":"Spain","home_score":0,"away_score":1,"actual_winner":"ESP","predicted_winner":"ESP","correct":true},{"match_num":94,"home_code":"USA","away_code":"BEL","home_name":"United States","away_name":"Belgium","home_score":1,"away_score":4,"actual_winner":"BEL","predicted_winner":"BEL","correct":true},{"match_num":95,"home_code":"ARG","away_code":"EGY","home_name":"Argentina","away_name":"Egypt","home_score":3,"away_score":2,"actual_winner":"ARG","predicted_winner":"ARG","correct":true},{"match_num":96,"home_code":"SUI","away_code":"COL","home_name":"Switzerland","away_name":"Colombia","home_score":0,"away_score":0,"actual_winner":"SUI","predicted_winner":"SUI","correct":true}],"qf":[{"match_num":97,"home_code":"FRA","away_code":"MAR","home_name":"France","away_name":"Morocco","home_score":2,"away_score":0,"actual_winner":"FRA","predicted_winner":"MAR","correct":false},{"match_num":98,"home_code":"ESP","away_code":"BEL","home_name":"Spain","away_name":"Belgium","home_score":2,"away_score":1,"actual_winner":"ESP","predicted_winner":"ESP","correct":true},{"match_num":99,"home_code":"NOR","away_code":"ENG","home_name":"Norway","away_name":"England","home_score":1,"away_score":2,"actual_winner":"ENG","predicted_winner":"ENG","correct":true},{"match_num":100,"home_code":"ARG","away_code":"SUI","home_name":"Argentina","away_name":"Switzerland","home_score":3,"away_score":1,"actual_winner":"ARG","predicted_winner":"ARG","correct":true}],"sf":[{"match_num":101,"home_code":"FRA","away_code":"ESP","home_name":"France","away_name":"Spain","home_score":0,"away_score":2,"actual_winner":"ESP","predicted_winner":"ESP","correct":true},{"match_num":102,"home_code":"ENG","away_code":"ARG","home_name":"England","away_name":"Argentina","home_score":1,"away_score":2,"actual_winner":"ARG","predicted_winner":"ENG","correct":false}],"final":[{"match_num":104,"home_code":"ESP","away_code":"ARG","home_name":"Spain","away_name":"Argentina","home_score":1,"away_score":0,"actual_winner":"ESP","predicted_winner":"ESP","correct":true}],"third":[{"match_num":103,"home_code":"FRA","away_code":"ENG","home_name":"France","away_name":"England","home_score":4,"away_score":6,"actual_winner":"ENG","predicted_winner":"ENG","correct":true}]};
+
+const ROUND_LABELS = { r32: "Round of 32", r16: "Round of 16", qf: "Quarterfinals", sf: "Semifinals", final: "Final" };
+const ROUND_ORDER = ["r32", "r16", "qf", "sf", "final"];
+
+function matchBoxHTML(m, round) {
+  const homeWin = m.actual_winner === m.home_code;
+  const missNote = !m.correct
+    ? `<div class="miss-note">Model picked ${m.predicted_winner === m.home_code ? m.home_name : m.away_name}</div>`
+    : "";
+  return `<div class="match" data-round="${round}" data-match="${m.match_num}">
+    <span class="call ${m.correct ? "good" : "bad"}" title="${m.correct ? "Model called it" : "Model missed it"}"></span>
+    <div class="row row-home ${homeWin ? "win" : "lose"}"><span class="name">${m.home_name}</span><span class="score">${m.home_score}</span></div>
+    <div class="row row-away ${!homeWin ? "win" : "lose"}"><span class="name">${m.away_name}</span><span class="score">${m.away_score}</span></div>
+    ${missNote}
+  </div>`;
+}
+
+function render() {
+  const bracket = document.getElementById("bracket");
+  bracket.innerHTML = "";
+
+  ROUND_ORDER.forEach(r => {
+    const col = document.createElement("div");
+    col.className = "round round-head" + (r === "final" ? " round-final" : "");
+    col.innerHTML = `<span class="round-label">${ROUND_LABELS[r]}</span>`;
+    if (r === "final") {
+      const f = DATA.final[0];
+      const champCode = f.actual_winner;
+      const champName = champCode === f.home_code ? f.home_name : f.away_name;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = matchBoxHTML(f, "final");
+      col.appendChild(wrap.firstElementChild);
+      const champ = document.createElement("div");
+      champ.className = "champion";
+      champ.innerHTML = `<span class="laurel">— ✦ —</span><span class="cap">World Champion</span><span class="name">${champName}</span><span class="score">${f.correct ? "model predicted the champion" : "model did not predict the champion"}</span>`;
+      col.appendChild(champ);
+    } else {
+      DATA[r].forEach(m => {
+        col.insertAdjacentHTML("beforeend", matchBoxHTML(m, r));
+      });
+    }
+    bracket.appendChild(col);
+  });
+
+  const t = DATA.third[0];
+  document.getElementById("thirdSlot").innerHTML = `<div class="third">${matchBoxHTML(t, "third")}</div>`;
+
+  const correct = ROUND_ORDER.reduce((a, r) => a + (r === "final" ? DATA.final.filter(m => m.correct).length : DATA[r].filter(m => m.correct).length), 0);
+  document.getElementById("footerNote").textContent =
+    "Model: weighted historical goals-for/against (2014–present, friendlies down-weighted) feed a Dixon–Coles style Poisson scoreline model, cross-checked with 10,000-run Monte Carlo simulation per match. Team strength was computed strictly from matches before the tournament began, then evaluated against real results as a backtest.";
+}
+
+function drawConnectors() {
+  const svg = document.getElementById("connectors");
+  const wrap = document.getElementById("bracketWrap");
+  const wrapRect = wrap.getBoundingClientRect();
+  svg.setAttribute("width", wrapRect.width);
+  svg.setAttribute("height", wrapRect.height);
+  svg.innerHTML = "";
+  const lineColor = getComputedStyle(document.documentElement).getPropertyValue("--line-strong").trim();
+
+  const pairs = [["r32", "r16"], ["r16", "qf"], ["qf", "sf"], ["sf", "final"]];
+
+  pairs.forEach(([prev, next]) => {
+    DATA[next].forEach(m => {
+      ["home", "away"].forEach(side => {
+        const code = m[side + "_code"];
+        const source = DATA[prev].find(s => s.actual_winner === code);
+        if (!source) return;
+        const sourceEl = document.querySelector(`[data-round="${prev}"][data-match="${source.match_num}"]`);
+        const targetEl = document.querySelector(`[data-round="${next}"][data-match="${m.match_num}"]`);
+        if (!sourceEl || !targetEl) return;
+        const sourceSide = source.home_code === code ? "home" : "away";
+        const sourceRow = sourceEl.querySelector(`.row-${sourceSide}`);
+        const targetRow = targetEl.querySelector(`.row-${side}`);
+        if (!sourceRow || !targetRow) return;
+
+        const sr = sourceRow.getBoundingClientRect();
+        const tr = targetRow.getBoundingClientRect();
+        const x1 = sr.right - wrapRect.left;
+        const y1 = sr.top + sr.height / 2 - wrapRect.top;
+        const x2 = tr.left - wrapRect.left;
+        const y2 = tr.top + tr.height / 2 - wrapRect.top;
+        const midX = x1 + (x2 - x1) / 2;
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", lineColor);
+        path.setAttribute("stroke-width", "1.25");
+        svg.appendChild(path);
+      });
+    });
+  });
+}
+
+render();
+requestAnimationFrame(() => requestAnimationFrame(drawConnectors));
+window.addEventListener("resize", () => requestAnimationFrame(drawConnectors));
+</script>
